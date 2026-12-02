@@ -10,7 +10,7 @@ PORT ?= 8000
 SRC := mylib api cli gui modal_app.py gui_app.py
 
 # Specify targets that are orders, not files
-.PHONY: install format format-check lint test run-api run-gui docker-build docker-run \
+.PHONY: install sync-train format format-check lint test run-api run-gui docker-build docker-run \
 	modal-serve modal-deploy modal-deploy-gui refactor all
 
 # Installs uv (if needed) and the dependencies, failing if uv.lock is out of date
@@ -19,6 +19,10 @@ install:
 		curl -LsSf https://astral.sh/uv/install.sh | sh; \
 	fi
 	uv sync --locked
+
+# Installs runtime, dev and training dependencies (PyTorch, MLflow, Optuna, ONNX)
+sync-train:
+	uv sync --locked --group train
 
 # Formats the code (locally)
 format:
@@ -29,7 +33,7 @@ format-check:
 	uv run black --check --diff $(SRC) tests
 
 lint:
-	uv run pylint --recursive=y --disable=R,C $(SRC)
+	uv run pylint --rcfile=.pylintrc --ignore-patterns='test_.*\.py' --recursive=y $(SRC)
 
 test:
 	uv run python -m pytest tests -vv --cov=mylib --cov=api --cov=cli --cov=gui \
