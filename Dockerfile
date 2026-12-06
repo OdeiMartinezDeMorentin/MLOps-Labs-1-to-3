@@ -1,7 +1,11 @@
+ARG DEVICE=cpu
+
 # ---------------------------------------------------------------------------
 # Stage 1 (builder): installs the runtime dependencies from uv.lock
 # ---------------------------------------------------------------------------
 FROM python:3.13-slim AS builder
+
+ARG DEVICE
 
 # Compile .pyc files at install time (faster start-up) and copy instead of hard-linking
 ENV UV_COMPILE_BYTECODE=1 \
@@ -14,9 +18,12 @@ WORKDIR /app
 # Only the dependency files: this layer is cached while they do not change
 COPY pyproject.toml uv.lock ./
 
-# Export exact runtime dependencies from uv.lock (--no-dev excludes pytest, pylint, black, gradio, modal)
-# and install them into the system Python prefix (/install) because Modal runs with system Python.
+# Export exact runtime dependencies from uv.lock (--no-dev excludes pytest, pylint, black, gradio, modal, torch)
+# When DEVICE=gpu, swap onnxruntime for onnxruntime-gpu[cuda,cudnn] with the same pinned version.
 RUN uv export --frozen --no-dev --no-emit-project --no-hashes -o requirements.txt \
+    && if [ "$DEVICE" = "gpu" ]; then \
+         sed -i 's/^onnxruntime==/onnxruntime-gpu[cuda,cudnn]==/' requirements.txt; \
+       fi \
     && uv pip install --system --no-cache --prefix /install -r requirements.txt
 
 # ---------------------------------------------------------------------------
@@ -24,9 +31,12 @@ RUN uv export --frozen --no-dev --no-emit-project --no-hashes -o requirements.tx
 # ---------------------------------------------------------------------------
 FROM python:3.13-slim AS runtime
 
+ARG DEVICE
+
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PORT=8000
+    PORT=8000 \
+    ORT_DEVICE=${DEVICE}
 
 WORKDIR /app
 
@@ -45,4 +55,3 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
 
 # Used by `docker run` (locally and in the CI smoke test). Modal imports FastAPI directly via modal_app.py.
 CMD ["sh", "-c", "exec uvicorn api.api:app --host 0.0.0.0 --port ${PORT}"]
-

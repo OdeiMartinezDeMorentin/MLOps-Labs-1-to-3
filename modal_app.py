@@ -17,15 +17,16 @@ import modal
 DOCKER_IMAGE = os.environ.get(
     "DOCKER_IMAGE", "docker.io/odeimardemor/image-classifier-api:latest"
 )
+MODAL_GPU = os.environ.get("MODAL_GPU") or None
 
 image = modal.Image.from_registry(DOCKER_IMAGE)
 
 app = modal.App("image-classifier-api")
 
 
-# - No GPU in Lab 2 (random model does not need it). In Lab 3 we will add gpu="T4".
+# - MODAL_GPU: e.g. "T4" for GPU inference or None for CPU.
 # - scaledown_window: seconds without requests before stopping the container.
-@app.function(image=image, scaledown_window=120)
+@app.function(image=image, gpu=MODAL_GPU, scaledown_window=120)
 @modal.asgi_app()
 def serve():
     """Return the FastAPI app included in the image; Modal serves it at a public URL."""

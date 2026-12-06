@@ -88,6 +88,15 @@ def test_onnx_classifier_errors(tmp_path: Path):
         ONNXImageClassifier.preprocess("not-an-image")
 
 
+def test_onnx_classifier_gpu_env_fallback(monkeypatch, sample_image):
+    """Verify ORT_DEVICE=gpu attempts CUDA provider and falls back to CPU cleanly."""
+    monkeypatch.setenv("ORT_DEVICE", "gpu")
+    classifier = ONNXImageClassifier()
+    assert "CPUExecutionProvider" in classifier.providers
+    result = classifier.predict(sample_image)
+    assert result["class"] in classifier.classes
+
+
 def test_resize_image_valid(sample_image):
     """Verify resize_image correctly resizes to target dimensions."""
     resized = resize_image(sample_image, 50, 40)
