@@ -1,0 +1,13 @@
+{
+  "registered_model": "workspace.default.oxford_pets_classifier",
+  "alias": "champion",
+  "version": "1",
+  "run_id": "d11a5564effa4619a6847fe6fe6847f0",
+  "metrics": {
+    "val_accuracy": 0.8682065217391305,
+    "test_accuracy": 0.8694467157263559,
+    "onnx_size_mb": 8.639,
+    "onnx_latency_ms": 6.203,
+    "train_accuracy": 0.9004755434782609
+  }
+}

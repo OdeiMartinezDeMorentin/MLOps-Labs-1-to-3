@@ -27,7 +27,9 @@ def evaluate_test_set(
         transform=get_eval_transform(),
         download=True,
     )
-    loader = DataLoader(test_dataset, batch_size=batch_size, shuffle=False, num_workers=4)
+    loader = DataLoader(
+        test_dataset, batch_size=batch_size, shuffle=False, num_workers=4
+    )
     model.eval()
     correct = 0
     total = 0
@@ -104,13 +106,13 @@ def main(data_dir: str, output_dir: str) -> None:
     with torch.no_grad():
         pt_output = model(dummy_input).numpy()
 
-    session = ort.InferenceSession(
-        str(onnx_path), providers=["CPUExecutionProvider"]
-    )
+    session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
     ort_output = session.run(None, {input_name: dummy_input.numpy()})[0]
     np.testing.assert_allclose(pt_output, ort_output, rtol=1e-3, atol=1e-4)
-    click.echo("ONNX numerical equivalence verified with numpy.testing.assert_allclose.")
+    click.echo(
+        "ONNX numerical equivalence verified with numpy.testing.assert_allclose."
+    )
 
     # Measure production metrics (size & single-image latency)
     onnx_size_mb = onnx_path.stat().st_size / (1024 * 1024)
@@ -155,5 +157,4 @@ def main(data_dir: str, output_dir: str) -> None:
 
 
 if __name__ == "__main__":  # pragma: no cover
-    main()
-
+    main()  # pylint: disable=no-value-for-parameter

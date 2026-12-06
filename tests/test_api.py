@@ -3,18 +3,20 @@
 # pylint: disable=redefined-outer-name
 
 import io
+from typing import Iterator
 from fastapi.testclient import TestClient
 from PIL import Image
 import pytest
 
 from api.api import app
-from mylib.image_processing import CLASSES, image_to_bytes
+from mylib.image_processing import image_to_bytes
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """Provide a FastAPI TestClient instance."""
-    return TestClient(app)
+def client() -> Iterator[TestClient]:
+    """Provide a FastAPI TestClient using a context manager so lifespan runs."""
+    with TestClient(app) as test_client:
+        yield test_client
 
 
 @pytest.fixture
@@ -34,28 +36,34 @@ def test_home_endpoint(client: TestClient):
 
 
 def test_health_endpoint(client: TestClient):
-    """Verify GET /health returns HTTP 200 and status ok."""
+    """Verify GET /health returns HTTP 200, status ok, and loaded model info."""
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok"}
+    data = response.json()
+    assert data["status"] == "ok"
+    assert "providers" in data
+    assert "model" in data
 
 
 def test_classes_endpoint(client: TestClient):
-    """Verify GET /classes returns list of classes."""
+    """Verify GET /classes returns the 37 pet classes from the exported model."""
     response = client.get("/classes")
     assert response.status_code == 200
-    assert response.json() == CLASSES
+    classes = response.json()
+    assert isinstance(classes, list)
+    assert len(classes) == 37
 
 
 def test_predict_endpoint_success(client: TestClient, sample_jpeg_bytes: bytes):
-    """Verify POST /predict successfully classifies an image."""
+    """Verify POST /predict successfully classifies an image using ONNX."""
+    classes = client.get("/classes").json()
     files = {"file": ("sample.jpg", sample_jpeg_bytes, "image/jpeg")}
     response = client.post("/predict", files=files)
     assert response.status_code == 200
     data = response.json()
     assert data["filename"] == "sample.jpg"
-    assert data["class"] in CLASSES
-    assert 0.70 <= data["confidence"] <= 0.99
+    assert data["class"] in classes
+    assert 0.0 <= data["confidence"] <= 1.0
 
 
 def test_predict_endpoint_corrupted_file(client: TestClient):

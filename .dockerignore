@@ -26,7 +26,16 @@ gui/
 gui_app.py
 cli/
 modal_app.py
+training/
+data/
+plots/
+results/
+mlruns/
+mlartifacts/
+mlflow.db*
 pdfs/
+.pylintrc
+.env.example
 LICENSE
 Makefile
 README.md

@@ -28,7 +28,9 @@ class ONNXImageClassifier:
         if not self.model_path.is_file():
             raise FileNotFoundError(f"ONNX model not found at: {self.model_path}")
         if not self.classes_path.is_file():
-            raise FileNotFoundError(f"Class labels file not found at: {self.classes_path}")
+            raise FileNotFoundError(
+                f"Class labels file not found at: {self.classes_path}"
+            )
 
         with self.classes_path.open("r", encoding="utf-8") as f:
             payload = json.load(f)
@@ -86,4 +88,3 @@ class ONNXImageClassifier:
             "class": self.classes[idx],
             "confidence": round(float(probs[idx]), 4),
         }
-

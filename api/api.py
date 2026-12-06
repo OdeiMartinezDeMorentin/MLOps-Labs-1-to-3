@@ -1,7 +1,9 @@
-"""FastAPI application for image processing and classification microservice."""
+"""FastAPI application for image processing and ONNX classification microservice."""
 
+from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Any, List
+from typing import Any, AsyncIterator
+
 from fastapi import (
     FastAPI,
     File,
@@ -14,12 +16,13 @@ from fastapi import (
 )
 from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
+
+from mylib.classifier import ONNXImageClassifier
 from mylib.image_processing import (
-    CLASSES,
     convert_to_grayscale,
     image_to_bytes,
     load_image,
-    predict_image,
     resize_image,
     rotate_image,
 )
@@ -28,10 +31,20 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 TEMPLATES_DIR = BASE_DIR / "templates"
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
 
+
+@asynccontextmanager
+async def lifespan(fastapi_app: FastAPI) -> AsyncIterator[None]:
+    """Load the ONNX classifier once at startup and reuse it across requests."""
+    fastapi_app.state.classifier = ONNXImageClassifier()
+    yield
+    fastapi_app.state.classifier = None
+
+
 app = FastAPI(
     title="Image Processing & Classification API",
-    description="REST API to classify and process images using Pillow.",
-    version="0.1.0",
+    description="REST API to classify and process images using ONNX Runtime and Pillow.",
+    version="0.2.0",
+    lifespan=lifespan,
 )
 
 
@@ -42,24 +55,33 @@ def home(request: Request) -> HTMLResponse:
 
 
 @app.get("/health")
-def health() -> dict[str, str]:
-    """Health check endpoint for smoke testing and service monitoring."""
-    return {"status": "ok"}
+def health(request: Request) -> dict[str, Any]:
+    """Health check endpoint reporting service status and loaded model metadata."""
+    classifier: ONNXImageClassifier = request.app.state.classifier
+    return {
+        "status": "ok",
+        "providers": classifier.providers,
+        "model": classifier.metadata,
+    }
 
 
 @app.get("/classes")
-def list_classes() -> List[str]:
+def list_classes(request: Request) -> list[str]:
     """Return all available image prediction classes."""
-    return CLASSES
+    classifier: ONNXImageClassifier = request.app.state.classifier
+    return classifier.classes
 
 
 @app.post("/predict")
-async def predict_endpoint(file: UploadFile = File(...)) -> dict[str, Any]:
-    """Predict the class of an uploaded image."""
+async def predict_endpoint(
+    request: Request, file: UploadFile = File(...)
+) -> dict[str, Any]:
+    """Predict the class of an uploaded image using the ONNX model."""
     try:
         contents = await file.read()
         image = load_image(contents)
-        result = predict_image(image)
+        classifier: ONNXImageClassifier = request.app.state.classifier
+        result = await run_in_threadpool(classifier.predict, image)
         return {
             "filename": file.filename,
             "class": result["class"],

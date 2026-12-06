@@ -34,6 +34,7 @@ COPY --from=builder /install /usr/local
 COPY api ./api
 COPY mylib ./mylib
 COPY templates ./templates
+COPY model ./model
 
 # Note: the image runs as root because Modal adds its own layers to the system Python.
 EXPOSE 8000

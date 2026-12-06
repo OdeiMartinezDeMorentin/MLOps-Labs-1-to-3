@@ -65,9 +65,7 @@ def configure_mlflow() -> tuple[str, str]:
     if registry_uri:
         mlflow.set_registry_uri(registry_uri)
 
-    experiment_name = os.environ.get(
-        "MLFLOW_EXPERIMENT_NAME", "oxford-pets-classifier"
-    )
+    experiment_name = os.environ.get("MLFLOW_EXPERIMENT_NAME", "oxford-pets-classifier")
     mlflow.set_experiment(experiment_name)
     model_name = os.environ.get("MLFLOW_MODEL_NAME", "oxford_pets_classifier")
     return experiment_name, model_name
@@ -184,9 +182,7 @@ def _evaluate(
     return total_loss / total, correct / total
 
 
-def save_training_curves(
-    history: dict[str, list[float]], output_path: Path
-) -> Path:
+def save_training_curves(history: dict[str, list[float]], output_path: Path) -> Path:
     """Plot and save loss and accuracy curves to a PNG file."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     epochs = range(1, len(history["train_loss"]) + 1)
@@ -380,9 +376,10 @@ def main(
         data_dir=data_dir,
         register=register,
     )
-    click.echo(f"Finished run {result['run_id']} with val_acc={result['val_accuracy']:.4f}")
+    click.echo(
+        f"Finished run {result['run_id']} with val_acc={result['val_accuracy']:.4f}"
+    )
 
 
 if __name__ == "__main__":  # pragma: no cover
-    main()
-
+    main()  # pylint: disable=no-value-for-parameter

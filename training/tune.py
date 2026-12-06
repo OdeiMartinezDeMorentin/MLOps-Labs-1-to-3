@@ -92,9 +92,7 @@ def main(
                 "n_pruned_trials": float(pruned_count),
             }
         )
-        mlflow.log_params(
-            {f"best_{k}": v for k, v in study.best_params.items()}
-        )
+        mlflow.log_params({f"best_{k}": v for k, v in study.best_params.items()})
 
         click.echo(
             f"Best trial params: {study.best_params} (val_acc={study.best_value:.4f})"
@@ -120,5 +118,4 @@ def main(
 
 
 if __name__ == "__main__":  # pragma: no cover
-    main()
-
+    main()  # pylint: disable=no-value-for-parameter

@@ -4,12 +4,12 @@
 
 import json
 from pathlib import Path
+from unittest.mock import patch
 from click.testing import CliRunner
 from PIL import Image
 import pytest
 
 from cli.cli import cli
-from mylib.image_processing import CLASSES
 
 
 @pytest.fixture
@@ -39,11 +39,21 @@ def test_cli_help(runner: CliRunner):
 
 
 def test_classes_command(runner: CliRunner):
-    """Verify 'classes' command returns the predefined classes list in JSON format."""
+    """Verify 'classes' command returns the 37 pet classes in JSON format."""
     result = runner.invoke(cli, ["classes"])
     assert result.exit_code == 0
     parsed = json.loads(result.output.strip())
-    assert parsed == CLASSES
+    assert isinstance(parsed, list)
+    assert len(parsed) == 37
+
+
+def test_classes_command_error(runner: CliRunner):
+    """Verify 'classes' command prints an error when model loading fails."""
+    with patch(
+        "cli.cli.ONNXImageClassifier", side_effect=FileNotFoundError("missing model")
+    ):
+        result = runner.invoke(cli, ["classes"])
+    assert "Error: missing model" in result.output
 
 
 def test_predict_command_success(runner: CliRunner, image_file: Path):

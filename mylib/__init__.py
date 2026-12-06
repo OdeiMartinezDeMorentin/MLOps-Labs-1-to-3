@@ -1,5 +1,6 @@
-"""Logic module for image processing and prediction."""
+"""Logic module for image processing and ONNX classification."""
 
+from mylib.classifier import ONNXImageClassifier
 from mylib.image_processing import (
     CLASSES,
     convert_to_grayscale,
@@ -12,6 +13,7 @@ from mylib.image_processing import (
 
 __all__ = [
     "CLASSES",
+    "ONNXImageClassifier",
     "convert_to_grayscale",
     "image_to_bytes",
     "load_image",

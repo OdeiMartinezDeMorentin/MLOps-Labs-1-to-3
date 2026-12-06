@@ -7,7 +7,7 @@ PATH := $(HOME)/.local/bin:$(PATH)
 IMAGE ?= image-classifier-api
 PORT ?= 8000
 # Source folders and files checked by black and pylint
-SRC := mylib api cli gui modal_app.py gui_app.py
+SRC := mylib api cli gui training modal_app.py gui_app.py
 
 # Specify targets that are orders, not files
 .PHONY: install sync-train format format-check lint test run-api run-gui docker-build docker-run \

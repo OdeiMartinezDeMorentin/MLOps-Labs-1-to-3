@@ -1,39 +1,43 @@
-"""Command Line Interface (CLI) for image processing and prediction."""
+"""Command Line Interface (CLI) for image processing and ONNX prediction."""
 
 import json
 from pathlib import Path
 from typing import Optional
 import click
 
+from mylib.classifier import ONNXImageClassifier
 from mylib.image_processing import (
-    CLASSES,
     convert_to_grayscale,
     load_image,
-    predict_image,
     resize_image,
     rotate_image,
 )
 
 
 @click.group()
-@click.version_option(version="0.1.0", prog_name="mlops-image-cli")
+@click.version_option(version="0.2.0", prog_name="mlops-image-cli")
 def cli() -> None:
     """MLOps Command Line Interface for image processing and classification."""
 
 
 @cli.command("classes")
 def list_classes_cmd() -> None:
-    """List all available prediction classes."""
-    click.echo(json.dumps(CLASSES))
+    """List all available prediction classes from the exported model."""
+    try:
+        classifier = ONNXImageClassifier()
+        click.echo(json.dumps(classifier.classes))
+    except Exception as exc:  # pylint: disable=broad-exception-caught
+        click.echo(f"Error: {exc}", err=True)
 
 
 @cli.command("predict")
 @click.argument("image_path", type=click.Path(exists=True, dir_okay=False))
 def predict_cmd(image_path: str) -> None:
-    """Predict the class of an image given its file path."""
+    """Predict the class of an image using the exported ONNX model."""
     try:
         img = load_image(image_path)
-        result = predict_image(img)
+        classifier = ONNXImageClassifier()
+        result = classifier.predict(img)
         click.echo(f"Class: {result['class']} (confidence: {result['confidence']:.2f})")
     except Exception as exc:  # pylint: disable=broad-exception-caught
         click.echo(f"Error: {exc}", err=True)

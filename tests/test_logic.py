@@ -1,11 +1,13 @@
-"""Unit tests for the image processing and prediction logic module."""
+"""Unit tests for the image processing and ONNX classifier logic modules."""
 
 # pylint: disable=redefined-outer-name
 
 import io
+from pathlib import Path
 from PIL import Image
 import pytest
 
+from mylib.classifier import DEFAULT_MODEL_DIR, ONNXImageClassifier
 from mylib.image_processing import (
     CLASSES,
     convert_to_grayscale,
@@ -31,7 +33,7 @@ def test_classes_list():
 
 
 def test_predict_image(sample_image):
-    """Test image prediction returns expected structure and valid class."""
+    """Test legacy dummy prediction returns expected structure and valid class."""
     result = predict_image(sample_image)
     assert isinstance(result, dict)
     assert "class" in result
@@ -44,6 +46,46 @@ def test_predict_image_invalid_type():
     """Verify predict_image raises TypeError when input is not a PIL Image."""
     with pytest.raises(TypeError, match="Expected a PIL Image instance"):
         predict_image("not an image")
+
+
+def test_exported_model_artifacts_exist():
+    """Verify the exported ONNX model, class labels, and metadata exist."""
+    assert (DEFAULT_MODEL_DIR / "model.onnx").is_file()
+    assert (DEFAULT_MODEL_DIR / "classes.json").is_file()
+    assert (DEFAULT_MODEL_DIR / "metadata.json").is_file()
+
+
+def test_onnx_classifier_predict(sample_image):
+    """Verify ONNXImageClassifier preprocesses and predicts with valid outputs."""
+    classifier = ONNXImageClassifier()
+    assert "CPUExecutionProvider" in classifier.providers
+    assert len(classifier.classes) == 37
+    assert isinstance(classifier.metadata, dict)
+
+    tensor = classifier.preprocess(sample_image)
+    assert tensor.shape == (1, 3, 224, 224)
+    assert tensor.min() >= 0.0
+    assert tensor.max() <= 1.0
+
+    result = classifier.predict(sample_image)
+    assert result["class"] in classifier.classes
+    assert 0.0 <= result["confidence"] <= 1.0
+
+
+def test_onnx_classifier_errors(tmp_path: Path):
+    """Verify ONNXImageClassifier raises errors on missing files or invalid inputs."""
+    with pytest.raises(FileNotFoundError, match="ONNX model not found"):
+        ONNXImageClassifier(model_path=tmp_path / "missing.onnx")
+
+    dummy_model = tmp_path / "model.onnx"
+    dummy_model.write_bytes(b"dummy")
+    with pytest.raises(FileNotFoundError, match="Class labels file not found"):
+        ONNXImageClassifier(
+            model_path=dummy_model, classes_path=tmp_path / "missing.json"
+        )
+
+    with pytest.raises(TypeError, match="Expected a PIL Image instance"):
+        ONNXImageClassifier.preprocess("not-an-image")
 
 
 def test_resize_image_valid(sample_image):
