@@ -51,18 +51,10 @@ class ONNXImageClassifier:
         )
         sess_options.intra_op_num_threads = threads
 
-        ort_device = os.environ.get("ORT_DEVICE", "cpu").lower()
-        if ort_device == "gpu":
-            if hasattr(ort, "preload_dlls"):
-                ort.preload_dlls()
-            providers = ["CUDAExecutionProvider", "CPUExecutionProvider"]
-        else:
-            providers = ["CPUExecutionProvider"]
-
         self.session = ort.InferenceSession(
             str(self.model_path),
             sess_options=sess_options,
-            providers=providers,
+            providers=["CPUExecutionProvider"],
         )
         self.input_name = self.session.get_inputs()[0].name
 

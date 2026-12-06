@@ -9,8 +9,6 @@ on:
 
 env:
   IMAGE_NAME: image-classifier-api
-  MODAL_GPU: ${{ vars.MODAL_GPU }}
-  DEVICE: ${{ vars.MODAL_GPU != '' && 'gpu' || 'cpu' }}
 
 jobs:
   # 1. Continuous integration: format, lint and tests (also for pull requests)
@@ -45,12 +43,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Free disk space for GPU image
-        if: env.DEVICE == 'gpu'
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          docker system prune -af
-
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -59,7 +51,6 @@ jobs:
         with:
           context: .
           load: true
-          build-args: DEVICE=${{ env.DEVICE }}
           tags: ${{ env.IMAGE_NAME }}:test
           cache-from: type=gha
           cache-to: type=gha,mode=max
@@ -89,7 +80,6 @@ jobs:
         with:
           context: .
           push: true
-          build-args: DEVICE=${{ env.DEVICE }}
           tags: |
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:latest
             ${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
@@ -114,7 +104,6 @@ jobs:
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
-          MODAL_GPU: ${{ env.MODAL_GPU }}
           DOCKER_IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
         run: uv run --locked modal deploy modal_app.py
 
